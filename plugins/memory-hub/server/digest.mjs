@@ -98,18 +98,49 @@ async function readSession(file, budget) {
   return { lines, truncated };
 }
 
+/**
+ * 从会话文件名里取出会话 ID。
+ *
+ * 宿主把会话存成 `<ISO 时间戳>_<id>.jsonl`，id 可能是 uuid、也可能是别的
+ * 安全字符组合。这里按「最后一个下划线之后、扩展名之前」取，避免把时间戳
+ * 里的短横线当成 id 的一部分。
+ */
+export function sessionIdOf(name) {
+  const base = name.endsWith('.jsonl') ? name.slice(0, -'.jsonl'.length) : name;
+  const cut = base.lastIndexOf('_');
+  return cut === -1 ? base : base.slice(cut + 1);
+}
+
+/**
+ * 接受裸 ID，也接受 `stepcode-desktop://sessions/<id>` 引用，取出的仍是完整 ID。
+ *
+ * 引用是宿主界面里复制会话链接的形式，用户可能直接粘进来；但它只是另一种
+ * 写法，不改变「必须精确匹配」的要求。
+ */
+export function sessionIdFromReference(value) {
+  const text = String(value ?? '').trim();
+  const prefix = 'stepcode-desktop://sessions/';
+  const id = text.startsWith(prefix) ? text.slice(prefix.length) : text;
+  // 引用里可能带查询串或片段，会话 ID 本身不含这些字符。
+  return id.split(/[?#]/u)[0].trim();
+}
+
 export async function digestSessions({ sessionsRoot, slug, count = 1, maxChars = 12_000, session } = {}) {
   const wanted = Math.min(10, Math.max(1, Math.floor(Number(count) || 1)));
   const budget = Math.min(60_000, Math.max(1000, Math.floor(Number(maxChars) || 12_000)));
   const all = listSessions(sessionsRoot, slug);
   // 指定了会话就只读那一个：mtime 最新不等于「当前对话」——别的会话可能刚写过，
   // 而当前会话还停在开头。找不到就如实报错，不退回猜最近一个。
+  //
+  // 按**完整 ID** 比对，不做子串匹配：文件名是 `<时间戳>_<id>.jsonl`，
+  // 用 includes 会让 `2026-11-30` 这类前缀一次命中当天所有会话，也会让一个
+  // 短 id 命中另一个更长的 id。允许 `stepcode-desktop://sessions/<id>`
+  // 这种引用形式，但取出的仍必须是完整 ID。
   const picked = session === undefined || session === null || String(session).trim() === ''
     ? all.slice(0, wanted)
     : (() => {
-      const wantedId = String(session).trim();
-      const hit = all.filter((entry) => entry.name.includes(wantedId));
-      return hit;
+      const wantedId = sessionIdFromReference(String(session).trim());
+      return all.filter((entry) => sessionIdOf(entry.name) === wantedId);
     })();
   if (session !== undefined && session !== null && String(session).trim() !== '' && !picked.length) {
     return { ok: false, error: `找不到会话 ${String(session).trim()}`, sessions: [], text: '', truncated: false, chars: 0 };

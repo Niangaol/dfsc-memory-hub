@@ -97,7 +97,7 @@ export const TOOLS = [
       + '要跨多次会话归纳时，显式传 sessions 取最近若干个。'
       + '它会跳过子代理会话与工具输出，并严格限制总字符数；truncated 为 true 表示还有更多内容没取。',
     {
-      session: { type: 'string', description: '会话 id（会话文件名里的 UUID）。传了就只读这一个；找不到会如实报错，不会退回猜最近一个。' },
+      session: { type: 'string', description: '会话 id（会话文件名里的 UUID，也接受 stepcode-desktop://sessions/<id> 链接）。按完整 id 精确匹配，不做子串匹配；找不到会如实报错，不会退回猜最近一个。' },
       sessions: { type: 'integer', minimum: 1, maximum: 10, description: '取最近几个会话，默认 1。跨会话归纳时才调大；与 session 同时传时 session 优先。' },
       maxChars: { type: 'integer', minimum: 1000, maximum: 60000, description: '总字符预算，默认 12000。' },
       project: PROJECT,

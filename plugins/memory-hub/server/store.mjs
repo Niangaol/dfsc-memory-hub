@@ -35,10 +35,54 @@ export function defaultHome(env = process.env) {
   return path.join(os.homedir(), '.stepcode', 'agent', 'memories');
 }
 
+/**
+ * DFSC 的配置目录。
+ *
+ * 宿主用 `STEPCODE_CONFIG_DIR` 指明配置根，默认 `.stepcode`（相对用户目录）。
+ * 相对路径按用户目录解析，不能按当前工作目录——插件的工作目录是被启动的
+ * 项目，不是用户配置所在。
+ */
+export function configDir(env = process.env) {
+  const raw = String(env?.STEPCODE_CONFIG_DIR ?? '').trim() || '.stepcode';
+  return path.isAbsolute(raw) ? path.resolve(raw) : path.resolve(os.homedir(), raw);
+}
+
+/**
+ * 从 `config.toml` 顶层读 `sessionDir`。
+ *
+ * 只认顶层键：`[section]` 之后的同名键属于别的配置段，不能拿来当会话目录。
+ * 解析失败或没有这个键都返回 undefined，由调用方回退默认值——配置坏掉
+ * 不应该让插件起不来。这里不引入 TOML 依赖，只需要一个字符串键。
+ */
+export function configuredSessionDir(env = process.env) {
+  let text;
+  try {
+    text = fs.readFileSync(path.join(configDir(env), 'config.toml'), 'utf8');
+  } catch {
+    return undefined;
+  }
+  for (const rawLine of text.split(/\r?\n/u)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    if (line.startsWith('[')) break;   // 进入配置段，后面的同名键不属于顶层
+    const match = /^sessionDir\s*=\s*(?:"([^"]*)"|'([^']*)')/u.exec(line);
+    if (!match) continue;
+    const value = (match[1] ?? match[2] ?? '').trim();
+    if (!value) return undefined;
+    // 相对路径按配置目录解析，和 DFSC 自己的读法一致。
+    return path.isAbsolute(value) ? path.resolve(value) : path.resolve(configDir(env), value);
+  }
+  return undefined;
+}
+
 export function defaultSessionsRoot(env = process.env) {
   const override = String(env?.MEMORY_HUB_SESSIONS ?? '').trim();
   if (override) return path.resolve(override);
-  return path.join(os.homedir(), '.stepcode', 'agent', 'sessions');
+  // 跟随 DFSC 当前配置：用户把会话目录改到别处时，这里也要跟着走，
+  // 否则读的是用户目录下那份可能已经不再更新的旧位置。
+  const configured = configuredSessionDir(env);
+  if (configured) return configured;
+  return path.join(configDir(env), 'agent', 'sessions');
 }
 
 function clampNumber(value, min, max, fallback) {

@@ -5,7 +5,8 @@
  * 所以按优先级解析：
  *   1. 工具参数 project（代理最清楚当前工作区，技能里要求优先传）
  *   2. 环境变量 MEMORY_HUB_PROJECT（给自动化与测试）
- *   3. 会话探测：读 ~/.stepcode/agent/sessions/ 下最近修改的会话文件首行的 cwd
+ *   3. 会话探测：读会话目录下最近修改的会话文件首行的 cwd
+ *      （会话目录跟随 DFSC 配置：config.toml 顶层的 sessionDir，缺省 <配置目录>/agent/sessions）
  *   4. 回退 _default，并如实报告 source，让归属错误当场可见
  *
  * slug 规则与 DFSC 的会话目录一致（非字母数字折成 '-'，首尾包 '--'），

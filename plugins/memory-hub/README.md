@@ -86,16 +86,28 @@ MCP 进程的工作目录被宿主锚定到插件目录，拿不到用户项目�
 
 1. 工具参数 `project`（技能里要求每次都传——**这是唯一可靠的方式**）
 2. 环境变量 `MEMORY_HUB_PROJECT`
-3. 读 `~/.stepcode/agent/sessions/` 下最近修改的会话文件首行的 `cwd`
+3. 读会话目录下最近修改的会话文件首行的 `cwd`
 4. 回退 `_default`，`stats` 会显示 `source: "fallback"`
 
 多开会话时第 3 步可能落到别的项目，所以代理写记忆时应该显式传路径。
+
+## 会话目录从哪来
+
+宿主用 `STEPCODE_CONFIG_DIR` 指明配置根（缺省 `~/.stepcode`），解析顺序：
+
+1. `MEMORY_HUB_SESSIONS`（显式覆盖，排查与测试用）
+2. `config.toml` 顶层的 `sessionDir`
+3. `<配置目录>/agent/sessions`
+
+只认**顶层** `sessionDir`：写在 `[section]` 里的同名键属于那个配置段，不会被当成会话目录。
+配置缺失、读不到或写坏了都回退第 3 条，不会让插件起不来。
 
 ## 权限与数据范围
 
 - MCP server 以当前用户权限运行，只通过 stdio 与宿主通信，**不发起任何网络请求**。
 - 只读写 `MEMORY_HUB_HOME` 与 `MEMORY_HUB_SESSIONS` 指向的目录；不读项目文件、不读凭据。
 - `history_digest` 会读会话 `.jsonl` 的正文摘录（跳过子代理会话与工具输出，严格限长）。**默认只取最近 1 个会话**（当前对话）；要跨会话归纳时才显式传 `sessions`（最多 10）。
+- 传 `session` 时按**完整 ID** 精确匹配（`<时间戳>_<id>.jsonl` 里的那一段，也接受 `stepcode-desktop://sessions/<id>` 链接）。不做子串匹配——否则 `2026-11-20` 会一次命中当天所有会话；找不到就报错，不退回猜最近一个。
 - 记忆按项目分库是**数据分区，不是访问控制**：能调用本插件的任何会话都能读同一个库。
 - `memory_purge` 把文件改名为 `.trash-<时间戳>`，宿主卸载插件**不会**替你删这些文件。
 

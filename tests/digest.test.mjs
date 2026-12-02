@@ -104,6 +104,49 @@ test('digest reads exactly the session it is told to, not the newest one', async
   }
 });
 
+test('digest matches the whole session id, not a substring', async () => {
+  // 文件名是 `<时间戳>_<id>.jsonl`。子串匹配会让 `2026-11-20` 一次命中那天
+  // 所有会话，也会让短 id 命中另一个更长的 id。
+  const { root, dir } = await fixture();
+  try {
+    await writeFile(join(dir, '2026-11-20T00-00-00-000Z_aaa.jsonl'), line('user', '甲会话') + '\n');
+    await writeFile(join(dir, '2026-11-20T09-00-00-000Z_bbb.jsonl'), line('user', '乙会话') + '\n');
+    await writeFile(join(dir, '2026-11-21T00-00-00-000Z_aaa-longer.jsonl'), line('user', '丙会话') + '\n');
+
+    const byDate = await digestSessions({ sessionsRoot: root, slug: SLUG, session: '2026-11-20' });
+    assert.equal(byDate.ok, false, '日期前缀不是会话 ID，不能命中当天全部会话');
+
+    const exact = await digestSessions({ sessionsRoot: root, slug: SLUG, session: 'aaa' });
+    assert.equal(exact.sessions.length, 1, 'aaa 只应命中同名会话');
+    assert.ok(exact.text.includes('甲会话'));
+    assert.ok(!exact.text.includes('丙会话'), '不得连带命中 aaa-longer');
+
+    const real = await digestSessions({ sessionsRoot: root, slug: SLUG, session: 'aaa-longer' });
+    assert.equal(real.sessions.length, 1);
+    assert.ok(real.text.includes('丙会话'), '完整 ID 必须精确命中');
+    assert.ok(!real.text.includes('甲会话'), '不得混入同前缀的其它会话');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('digest accepts a session reference url as the id', async () => {
+  // 用户可能直接粘宿主复制的链接；取出的仍必须是完整 ID。
+  const { root, dir } = await fixture();
+  try {
+    await writeFile(join(dir, '2026-11-22T00-00-00-000Z_01a22ee6-7e42-7400.jsonl'), line('user', '目标会话') + '\n');
+    await writeFile(join(dir, '2026-11-22T01-00-00-000Z_other.jsonl'), line('user', '别的会话') + '\n');
+    const result = await digestSessions({
+      sessionsRoot: root, slug: SLUG,
+      session: 'stepcode-desktop://sessions/01a22ee6-7e42-7400',
+    });
+    assert.equal(result.sessions.length, 1);
+    assert.ok(result.text.includes('目标会话'));
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test('digest refuses an unknown session instead of guessing', async () => {
   const { root, dir } = await fixture();
   try {
