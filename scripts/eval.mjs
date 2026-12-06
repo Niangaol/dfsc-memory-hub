@@ -57,11 +57,11 @@ async function openSession(home) {
 const LESSONS = [
   { text: '构建与测试用 node --test tests/*.test.mjs，零第三方依赖，package.json 的 dependencies 必须为空',
     type: 'fact', tags: ['构建', '测试'], importance: 0.9 },
-  { text: '记忆库是 ~/.stepcode/agent/memories/<项目slug>/memory.json，slug 与 DFSC 会话目录同一套规则',
+  { text: '记忆库默认在平台用户目录的 dfsc-memory-hub/<项目slug>/memory.json，slug 与 DFSC 会话目录同一套规则',
     type: 'fact', tags: ['存储', '路径'], importance: 0.85 },
   { text: '合并阈值定 0.92 而不是 0.82：中文二字组让「构建用 pnpm」和「构建用 npm」相似度就到 0.83，阈值一松会把矛盾结论合并掉',
     type: 'decision', tags: ['进化', '阈值'], importance: 0.9 },
-  { text: 'MCP 进程的 cwd 被宿主锚定到插件目录，拿不到用户项目路径，所以必须靠工具参数 project 显式传；缺省会退化到读最近会话的 cwd',
+  { text: 'MCP 进程的 cwd 被宿主锚定到插件目录，拿不到用户项目路径，所以必须靠工具参数 project 显式传；缺省会失败关闭，不能从最近会话猜项目',
     type: 'pitfall', tags: ['项目解析', 'MCP'], importance: 0.95 },
   { text: '衰减与淘汰挂在写入路径上，项目长期不写就不会自动清理，需要手动调 memory_maintain',
     type: 'pitfall', tags: ['维护', '衰减'], importance: 0.8 },
@@ -77,7 +77,7 @@ const LESSONS = [
 // expect 是「目标条目的唯一标识串」；null 表示这题应当查不到（负样本）。
 const QUERIES = [
   { query: '构建怎么跑测试', expect: 'node --test' },
-  { query: '记忆文件存在哪', expect: 'memories' },
+  { query: '记忆文件存在哪', expect: 'dfsc-memory-hub' },
   { query: '为什么合并阈值是0.92', expect: '矛盾结论' },
   { query: 'project 参数为什么必须传', expect: '锚定' },
   { query: '长期不写会自动清理吗', expect: 'memory_maintain' },

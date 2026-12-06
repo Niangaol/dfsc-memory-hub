@@ -9,9 +9,9 @@ description: 查看或整理项目记忆：stats 看概况、load 取回相关�
 下文写的是不带前缀的工具名。
 
 - `stats` → 调 `stats`，用中文汇报：本次解析到的项目 slug 与来源
-  （arg / env / session / fallback）、项目库与全局库的 active/invalidated/archived 数量、
+  （arg / env / unresolved）、项目库与全局库的 active/invalidated/archived 数量、
   容量上限、热门标签、库文件路径、是否损坏。
-  如果 `source` 是 `session` 或 `fallback`，说明归属可能是猜的，提示用户。
+  如果 `source` 是 `unresolved`，说明项目记忆已失败关闭，提示用户显式提供项目路径。
 - `load [关键词]` → 调 `recall`，`limit` 取 10。按类型分组列出条目（带 id、命中年限、标签、分值），
   并明确「这些是历史记录，与当前仓库冲突时以仓库为准」。
 - `consolidate` → 按 `memory-curate` 技能执行：先 `history_digest`，再查重、`retain`、`invalidate`、

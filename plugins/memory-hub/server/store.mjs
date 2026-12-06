@@ -7,7 +7,7 @@
  * 库的位置：
  *   <home>/<project-slug>/memory.json   项目库
  *   <home>/_global/memory.json          跨项目偏好
- * home 默认 ~/.stepcode/agent/memories，可用 MEMORY_HUB_HOME 覆盖。
+ * home 默认使用平台用户数据目录，可用 MEMORY_HUB_HOME 覆盖；不写日用配置目录。
  */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -32,7 +32,15 @@ const RELEVANCE_FLOOR = 0.12;
 export function defaultHome(env = process.env) {
   const override = String(env?.MEMORY_HUB_HOME ?? '').trim();
   if (override) return path.resolve(override);
-  return path.join(os.homedir(), '.stepcode', 'agent', 'memories');
+  if (process.platform === 'win32') {
+    const base = String(env?.APPDATA ?? '').trim() || path.join(os.homedir(), 'AppData', 'Roaming');
+    return path.join(base, 'dfsc-memory-hub');
+  }
+  if (process.platform === 'darwin') {
+    return path.join(os.homedir(), 'Library', 'Application Support', 'dfsc-memory-hub');
+  }
+  const base = String(env?.XDG_DATA_HOME ?? '').trim() || path.join(os.homedir(), '.local', 'share');
+  return path.join(base, 'dfsc-memory-hub');
 }
 
 /**
@@ -78,8 +86,11 @@ export function configuredSessionDir(env = process.env) {
 export function defaultSessionsRoot(env = process.env) {
   const override = String(env?.MEMORY_HUB_SESSIONS ?? '').trim();
   if (override) return path.resolve(override);
-  // 跟随 DFSC 当前配置：用户把会话目录改到别处时，这里也要跟着走，
-  // 否则读的是用户目录下那份可能已经不再更新的旧位置。
+  // Desktop 启动 Step Code 时提供的可信会话根。是否实际传入 MCP 子进程仍需实机核对；
+  // 插件只消费显式值，不从最近修改的会话猜项目。
+  const hostRoot = String(env?.STEP_CODING_AGENT_SESSION_DIR ?? '').trim();
+  if (hostRoot) return path.resolve(hostRoot);
+  // 回退到 DFSC 当前配置：用户把会话目录改到别处时，这里也要跟着走。
   const configured = configuredSessionDir(env);
   if (configured) return configured;
   return path.join(configDir(env), 'agent', 'sessions');
@@ -169,6 +180,7 @@ export class MemoryBank {
   }
 
   store(slug) {
+    if (!slug) throw new Error('project is required: pass an absolute project path or set MEMORY_HUB_PROJECT');
     if (!this._stores.has(slug)) {
       this._stores.set(slug, new JsonStore(path.join(this.home, slug, 'memory.json'), { log: this.log }));
     }
@@ -176,8 +188,13 @@ export class MemoryBank {
   }
 
   resolve(project) {
-    const resolved = resolveProject({ project, env: this.env, sessionsRoot: this.sessionsRoot });
-    return { ...resolved, slug: resolved.slug === GLOBAL_SLUG ? '_default' : resolved.slug };
+    return resolveProject({ project, env: this.env });
+  }
+
+  requireProject(scope, resolved) {
+    if (scope !== 'global' && !resolved.slug) {
+      throw new Error('project is required: pass an absolute project path or set MEMORY_HUB_PROJECT; refusing to guess from session files');
+    }
   }
 
   bankLabel(scope) {
@@ -185,7 +202,9 @@ export class MemoryBank {
   }
 
   slugFor(scope, slug) {
-    return this.bankLabel(scope) === 'global' ? GLOBAL_SLUG : slug;
+    if (this.bankLabel(scope) === 'global') return GLOBAL_SLUG;
+    if (!slug) throw new Error('project is required: pass an absolute project path or set MEMORY_HUB_PROJECT');
+    return slug;
   }
 
   // ---------- retain ----------
@@ -193,6 +212,7 @@ export class MemoryBank {
   async retain(input = {}) {
     const resolved = this.resolve(input.project);
     const scope = this.bankLabel(input.scope);
+    this.requireProject(scope, resolved);
     const slug = this.slugFor(scope, resolved.slug);
     const source = clip(String(input.source ?? 'manual'), 200);
     const raw = redact(String(input.text ?? ''));
@@ -267,6 +287,7 @@ export class MemoryBank {
   async recall(input = {}) {
     const resolved = this.resolve(input.project);
     const scope = input.scope === 'global' || input.scope === 'all' ? input.scope : 'project';
+    this.requireProject(scope, resolved);
     const limit = Math.round(clampNumber(input.limit, 1, RECALL_LIMIT_MAX, 8));
     const query = String(input.query ?? '').trim();
     const queryTags = cleanTags(input.tags);
@@ -375,6 +396,7 @@ export class MemoryBank {
     const limit = Math.round(clampNumber(input.limit, 1, RECALL_LIMIT_MAX, 10));
     const question = String(input.question ?? '').trim();
     const scope = input.scope === 'global' || input.scope === 'all' ? input.scope : 'project';
+    this.requireProject(scope, resolved);
     const banks = [];
     if (scope === 'project' || scope === 'all') banks.push({ bank: 'project', slug: resolved.slug });
     if (scope === 'global' || scope === 'all') banks.push({ bank: 'global', slug: GLOBAL_SLUG });
@@ -449,6 +471,7 @@ export class MemoryBank {
     // 如果 edit 只能改项目库，用户拿到一个全局记忆的 id 就永远改不了它。
     const scopeHint = input.scope === 'global' || input.scope === 'project' ? input.scope : null;
     const order = scopeHint ? [scopeHint] : ['project', 'global'];
+    if (scopeHint !== 'global') this.requireProject('project', resolved);
 
     let lastMiss = null;
     for (const scope of order) {
@@ -508,6 +531,7 @@ export class MemoryBank {
   /** 手动触发一次衰减与容量淘汰；写入路径已自动执行，这里供 /memory 与排查使用。 */
   async maintenance({ project, days = DECAY_DAYS, cap = PROJECT_CAP, globalCap = GLOBAL_CAP } = {}) {
     const resolved = this.resolve(project);
+    this.requireProject('project', resolved);
     const window = Number.isFinite(Number(days)) ? Number(days) : DECAY_DAYS;
     const archived = [];
     const evicted = [];
@@ -530,21 +554,23 @@ export class MemoryBank {
 
   async stats({ project } = {}) {
     const resolved = this.resolve(project);
-    const banks = {};
-    const corrupt = {};
-    const storage = {};
-    for (const [label, slug] of [['project', resolved.slug], ['global', GLOBAL_SLUG]]) {
+    const banks = { project: countsOf([]), global: countsOf([]) };
+    const corrupt = { project: false, global: false };
+    const storage = { project: null, global: null };
+    const labels = [['global', GLOBAL_SLUG]];
+    if (resolved.slug) labels.unshift(['project', resolved.slug]);
+    let projectBank = null;
+    for (const [label, slug] of labels) {
       const store = this.store(slug);
       const { data, corrupt: broken } = await store.read();
       const bank = readBank(broken ? null : data, slug);
       banks[label] = countsOf(bank.memories);
       corrupt[label] = Boolean(broken);
       storage[label] = store.file;
+      if (label === 'project') projectBank = bank;
     }
-    const projectData = await this.store(resolved.slug).read();
-    const projectBank = readBank(projectData.corrupt ? null : projectData.data, resolved.slug);
     const tagCounts = new Map();
-    for (const memory of projectBank.memories) {
+    for (const memory of projectBank?.memories ?? []) {
       if (memory.status !== 'active') continue;
       for (const tag of memory.tags ?? []) tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
     }
@@ -569,6 +595,7 @@ export class MemoryBank {
   async purge({ scope = 'project', confirm, project } = {}) {
     if (String(confirm ?? '') !== 'DELETE') throw new Error('purge requires confirm: "DELETE"');
     const resolved = this.resolve(project);
+    if (scope !== 'global') this.requireProject('project', resolved);
     const targets = scope === 'global'
       ? [{ label: 'global', slug: GLOBAL_SLUG }]
       : scope === 'all'

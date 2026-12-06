@@ -56,26 +56,29 @@ MCP 提供 `retain` / `recall` / `reflect` / `memory_edit` 等工具；去重合
 
 ## 关键设计决定
 
-### 1. 项目归属：三级解析
+### 1. 项目归属：显式身份，失败关闭
 
-MCP 进程不知道自己在哪个项目里，所以按顺序解析：
+MCP 进程不知道自己在哪个项目里，所以只接受显式身份：
 
-1. 工具参数 `project`（绝对路径）——代理最清楚当前工作区，命令与技能都要求优先传；
-2. 环境变量 `MEMORY_HUB_PROJECT`——给自动化与测试用；
-3. 自动探测：读 `~/.stepcode/agent/sessions/` 下**最近修改**的会话文件第一行，取它的 `cwd`
-   （此刻正在写的会话就是最新的）。损坏或缺失时回退到 `_default`。
+1. 工具参数 `project`（绝对路径）——代理最清楚当前工作区，命令与技能都要求传；
+2. 环境变量 `MEMORY_HUB_PROJECT`——给自动化与测试用。
 
-`stats` 会回报本次解析结果与来源（`arg` / `env` / `session` / `fallback`），归属错了当场看得见。
+拿不到项目身份时返回 `source: "unresolved"`，项目库操作失败关闭。插件不再从最近修改的
+会话猜项目，也不回退到共享的 `_default` 库；全局库仍需显式 `scope: "global"`。
+`stats` 会回报本次解析结果与来源（`arg` / `env` / `unresolved`），归属错了当场看得见。
 
 ### 2. 存储：项目分库的单文件 JSON
 
 ```
-~/.stepcode/agent/memories/
+<平台用户数据目录>/dfsc-memory-hub/
   --D--AgentPrograms-DFSC-Plugin--/
     memory.json          # 版本化、人可读
   _global/
     memory.json          # 跨项目的用户偏好
 ```
+
+Windows 使用 `%APPDATA%`，macOS 使用 `~/Library/Application Support`，Linux 使用
+`${XDG_DATA_HOME:-~/.local/share}`；可用 `MEMORY_HUB_HOME` 显式覆盖。
 
 - 目录名沿用 DFSC 会话目录的 slug 规则（路径里非字母数字一律折成 `-`，前后加 `--`），
   这样用户找记忆和找会话是同一个习惯。

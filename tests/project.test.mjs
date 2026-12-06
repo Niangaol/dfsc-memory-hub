@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, utimes, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve as resolvePath } from 'node:path';
 import { projectSlug, resolveProject } from '../plugins/memory-hub/server/project.mjs';
@@ -43,33 +43,17 @@ test('resolveProject falls back to the environment variable', () => {
   assert.equal(resolved.source, 'env');
 });
 
-test('resolveProject reads cwd from the newest session file', async () => {
+test('resolveProject never guesses the project from session files', async () => {
   const root = await mkdtemp(join(tmpdir(), 'memory-hub-project-'));
   try {
-    const dir = join(root, '--D--AgentPrograms-old--');
+    const dir = join(root, '--D--AgentPrograms-demo--');
     await mkdir(dir, { recursive: true });
-    const older = join(dir, '2026-11-01T00-00-00-000Z_a.jsonl');
-    await writeFile(older, JSON.stringify({ type: 'session', cwd: 'D:\\AgentPrograms\\old' }) + '\n');
-    const newer = join(dir, '2026-11-02T00-00-00-000Z_b.jsonl');
-    await writeFile(newer, JSON.stringify({ type: 'session', cwd: 'D:\\AgentPrograms\\new' }) + '\n');
-    const now = Date.now() / 1000;
-    await utimes(older, now - 3600, now - 3600);
-    await utimes(newer, now, now);
+    await writeFile(join(dir, '2026-11-02T00-00-00-000Z_b.jsonl'),
+      JSON.stringify({ type: 'session', cwd: 'D:\\AgentPrograms\\demo' }) + '\n');
     const resolved = resolveProject({ env: {}, sessionsRoot: root });
-    assert.equal(resolved.slug, '--D--AgentPrograms-new--');
-    assert.equal(resolved.source, 'session');
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
-});
-
-test('resolveProject skips unreadable session files and falls back', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'memory-hub-project-'));
-  try {
-    await writeFile(join(root, 'broken.jsonl'), 'not json at all\n');
-    const resolved = resolveProject({ env: {}, sessionsRoot: root });
-    assert.equal(resolved.slug, '_default');
-    assert.equal(resolved.source, 'fallback');
+    assert.equal(resolved.root, null);
+    assert.equal(resolved.slug, null);
+    assert.equal(resolved.source, 'unresolved');
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -77,6 +61,7 @@ test('resolveProject skips unreadable session files and falls back', async () =>
 
 test('resolveProject does not escape through a relative argument', () => {
   const resolved = resolveProject({ project: 'relative/dir', env: {} });
-  assert.equal(resolved.slug, '_default');
-  assert.equal(resolved.source, 'fallback');
+  assert.equal(resolved.root, null);
+  assert.equal(resolved.slug, null);
+  assert.equal(resolved.source, 'unresolved');
 });

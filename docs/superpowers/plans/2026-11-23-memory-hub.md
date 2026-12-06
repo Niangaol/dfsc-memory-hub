@@ -1,5 +1,7 @@
 # memory-hub 实现计划
 
+> **2026-12-06 更新：** 0.2.1 已把项目归属改为显式身份失败关闭，并将默认数据目录迁到平台用户数据目录。下文关于“最近会话探测”和 `~/.stepcode/agent/memories` 的初始方案已被 README 与 CHANGELOG 取代。
+
 > **For agentic workers:** 按任务顺序执行，每个任务先写失败测试再实现。步骤用 `- [ ]` 跟踪。
 
 **Goal:** 交付 DFSC 社区市场可收录的本地记忆插件 `memory-hub`：`retain` / `recall` / `reflect` / `memory_edit` 四工具 + 确定性进化（合并、强化、衰减、失效）。
@@ -14,7 +16,7 @@
 
 - 零第三方依赖；`package.json` 的 `dependencies` 必须为空。
 - 不联网、不调用模型、不读凭据。
-- 所有写盘路径在 `MEMORY_HUB_HOME` 之下（默认 `~/.stepcode/agent/memories`），测试必须能整体重定向。
+- 所有写盘路径在 `MEMORY_HUB_HOME` 之下（默认平台用户数据目录），测试必须能整体重定向。
 - 文本上限 2000 字符；标签 ≤ 8 个、每个 ≤ 32 字符；项目库 600 条、全局库 300 条。
 - 数值常数（合并阈值 0.82、衰减 60 天、强化系数 0.05）在 `evolve.mjs` 顶部集中声明。
 

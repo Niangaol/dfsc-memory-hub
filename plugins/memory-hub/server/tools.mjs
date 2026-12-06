@@ -13,7 +13,7 @@ import { RECALL_LIMIT_MAX, MAX_TAGS, MAX_TEXT } from './evolve.mjs';
 const SCOPE = { type: 'string', enum: ['project', 'global', 'all'], description: '检索或写入的记忆库范围。' };
 const PROJECT = {
   type: 'string',
-  description: '当前工作区的绝对路径（如 D:\\\\AgentPrograms\\\\my-repo）。强烈建议每次都传：MCP 进程不知道你在哪个项目里，缺省会从最近会话推断，可能落到错误的库。',
+  description: '当前工作区的绝对路径（如 D:\\\\AgentPrograms\\\\my-repo）。项目记忆必须显式传路径或由 MEMORY_HUB_PROJECT 提供；拿不到项目身份时失败关闭，绝不从最近会话猜。',
 };
 
 function tool(name, description, properties, required = []) {
@@ -137,6 +137,7 @@ export function createToolContext({ log = () => {}, env = process.env } = {}) {
     sessionsRoot: bank.sessionsRoot,
     async digest(args = {}) {
       const resolved = bank.resolve(args.project);
+      bank.requireProject('project', resolved);
       return digestSessions({
         sessionsRoot: bank.sessionsRoot,
         slug: resolved.slug,

@@ -72,11 +72,28 @@ test('STEPCODE_CONFIG_DIR defaults to ~/.stepcode', async () => {
   assert.equal(resolve(root), resolve(homedir(), '.stepcode', 'agent', 'sessions'));
 });
 
+test('STEP_CODING_AGENT_SESSION_DIR is preferred as trusted host context', async () => {
+  const home = await configFixture('sessionDir = "/from/config"\n');
+  try {
+    const root = defaultSessionsRoot({
+      STEPCODE_CONFIG_DIR: home,
+      STEP_CODING_AGENT_SESSION_DIR: '/from/host',
+    });
+    assert.equal(resolve(root), resolve('/from/host'));
+  } finally {
+    await rm(home, { recursive: true, force: true });
+  }
+});
+
 test('MEMORY_HUB_SESSIONS still wins over the host configuration', async () => {
   // 显式覆盖是排查与测试用的逃生口，优先级最高。
   const home = await configFixture('sessionDir = "/from/config"\n');
   try {
-    const root = defaultSessionsRoot({ STEPCODE_CONFIG_DIR: home, MEMORY_HUB_SESSIONS: '/explicit' });
+    const root = defaultSessionsRoot({
+      STEPCODE_CONFIG_DIR: home,
+      STEP_CODING_AGENT_SESSION_DIR: '/from/host',
+      MEMORY_HUB_SESSIONS: '/explicit',
+    });
     assert.equal(resolve(root), resolve('/explicit'));
   } finally {
     await rm(home, { recursive: true, force: true });

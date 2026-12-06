@@ -3,7 +3,7 @@
 按项目分库的本地长期记忆插件。让代理记得住这个仓库怎么分工、上次为什么那么定、
 哪些坑踩过——而且这些记忆会自己合并、加权、淘汰，不是一个只进不出的流水账。
 
-资源版本 **0.2.0**，许可证 **MIT**。
+资源版本 **0.2.1**，许可证 **MIT**。
 
 ## 安装后提供什么
 
@@ -29,8 +29,16 @@
 
 ## 数据放在哪
 
+默认使用平台用户数据目录，不写 DFSC 日用配置目录：
+
+- Windows：`%APPDATA%\dfsc-memory-hub\`
+- macOS：`~/Library/Application Support/dfsc-memory-hub/`
+- Linux：`${XDG_DATA_HOME:-~/.local/share}/dfsc-memory-hub/`
+
+目录内结构：
+
 ```
-~/.stepcode/agent/memories/
+<默认用户数据目录>/
   --D--AgentPrograms-my-repo--/
     memory.json              项目库
   _global/
@@ -39,6 +47,8 @@
 
 目录名与 DFSC 会话目录同一套规则，方便你把它和会话一起备份或一起清理。
 用 `MEMORY_HUB_HOME` 可整体改位置；`stats` 会回报实际路径。
+旧版 `~/.stepcode/agent/memories/` 不会自动迁移；需要继续使用旧数据时显式设置
+`MEMORY_HUB_HOME` 指向该目录。
 
 **「记忆」不是安全存储**：它就是明文 JSON 文件，任何能读你用户目录的程序都能读。
 写入时会脱敏常见凭据形态（`sk-…`、`ghp_…`、`AKIA…`、`Bearer …`、`*_API_KEY=…`、
@@ -82,31 +92,33 @@ PEM 私钥块、长十六进制串），但**不要**主动往里写密钥。
 
 ## 项目归属怎么判断
 
-MCP 进程的工作目录被宿主锚定到插件目录，拿不到用户项目路径，所以按顺序解析：
+MCP 进程的工作目录被宿主锚定到插件目录，拿不到用户项目路径，所以只接受显式身份：
 
-1. 工具参数 `project`（技能里要求每次都传——**这是唯一可靠的方式**）
-2. 环境变量 `MEMORY_HUB_PROJECT`
-3. 读会话目录下最近修改的会话文件首行的 `cwd`
-4. 回退 `_default`，`stats` 会显示 `source: "fallback"`
+1. 工具参数 `project`（技能里要求每次都传）
+2. 环境变量 `MEMORY_HUB_PROJECT`（自动化与测试）
 
-多开会话时第 3 步可能落到别的项目，所以代理写记忆时应该显式传路径。
+拿不到项目身份时，项目库读写、检索、整理和清空都会失败关闭，`stats` 显示
+`source: "unresolved"`。插件**不再从最近修改的会话猜项目**，也不会回退到共享的
+`_default` 库；全局库仍可在显式 `scope: "global"` 下使用。
 
 ## 会话目录从哪来
 
 宿主用 `STEPCODE_CONFIG_DIR` 指明配置根（缺省 `~/.stepcode`），解析顺序：
 
 1. `MEMORY_HUB_SESSIONS`（显式覆盖，排查与测试用）
-2. `config.toml` 顶层的 `sessionDir`
-3. `<配置目录>/agent/sessions`
+2. `STEP_CODING_AGENT_SESSION_DIR`（Desktop 启动 Step Code 时提供的可信会话根）
+3. `config.toml` 顶层的 `sessionDir`
+4. `<配置目录>/agent/sessions`
 
 只认**顶层** `sessionDir`：写在 `[section]` 里的同名键属于那个配置段，不会被当成会话目录。
-配置缺失、读不到或写坏了都回退第 3 条，不会让插件起不来。
+配置缺失、读不到或写坏了都回退第 4 条，不会让插件起不来。
+`STEP_CODING_AGENT_SESSION_DIR` 是否实际传入 MCP 子进程仍需真实构建验收；插件只消费显式值。
 
 ## 权限与数据范围
 
 - MCP server 以当前用户权限运行，只通过 stdio 与宿主通信，**不发起任何网络请求**。
 - 只读写 `MEMORY_HUB_HOME` 与 `MEMORY_HUB_SESSIONS` 指向的目录；不读项目文件、不读凭据。
-- `history_digest` 会读会话 `.jsonl` 的正文摘录（跳过子代理会话与工具输出，严格限长）。**默认只取最近 1 个会话**（当前对话）；要跨会话归纳时才显式传 `sessions`（最多 10）。
+- `history_digest` 会读会话 `.jsonl` 的正文摘录（跳过子代理会话与工具输出，严格限长）。默认只取最近 1 个会话，但不保证是当前对话；日常收尾应显式传 `session`，跨会话归纳时才显式传 `sessions`（最多 10）。
 - 传 `session` 时按**完整 ID** 精确匹配（`<时间戳>_<id>.jsonl` 里的那一段，也接受 `stepcode-desktop://sessions/<id>` 链接）。不做子串匹配——否则 `2026-11-20` 会一次命中当天所有会话；找不到就报错，不退回猜最近一个。
 - 记忆按项目分库是**数据分区，不是访问控制**：能调用本插件的任何会话都能读同一个库。
 - `memory_purge` 把文件改名为 `.trash-<时间戳>`，宿主卸载插件**不会**替你删这些文件。
@@ -118,12 +130,14 @@ MCP 进程的工作目录被宿主锚定到插件目录，拿不到用户项目�
 ## 停用与清理
 
 1. 在插件页停用或卸载，重启会话，MCP 进程停止。
-2. 手动删除 `~/.stepcode/agent/memories/`（或 `MEMORY_HUB_HOME` 指向的目录），
+2. 手动删除 `stats` 回报的默认用户数据目录（或 `MEMORY_HUB_HOME` 指向的目录），
    包括残留的 `.lock`、`.tmp`、`.corrupt-*`、`.trash-*`。
 3. 卸载**不会**自动删除记忆文件——宿主只清理它自己登记的安装资源。
 
 ## 已知边界
 
+- **项目身份失败关闭**：没有显式 `project` 或 `MEMORY_HUB_PROJECT` 时，项目库操作会报错；
+  插件不会从最近会话猜项目，也不会使用共享的 `_default` 库。
 - **没有自动注入**：DFSC 没有会话开始钩子，插件无法在开局把记忆塞进系统提示。
   「先 recall 再动手」由 `memory-recall` 技能提示代理执行，不是宿主保证的行为。
 - **不调用模型**：`reflect` 只组装证据不生成结论；`history_digest` 只摘录不摘要。
@@ -136,7 +150,7 @@ MCP 进程的工作目录被宿主锚定到插件目录，拿不到用户项目�
 
 - 上游仓库：[Niangaol/dfsc-memory-hub](https://github.com/Niangaol/dfsc-memory-hub)，资源目录 `plugins/memory-hub`。
 - 最低宿主：`>=0.4.0`（清单形态在 0.4.0 的插件格式内）。
-- 已验证：Node.js 24（Windows）下 `node --test` 全套 111 项通过；`scripts/smoke.mjs` 走真实
+- 已验证：Node.js 24（Windows）下 `node --test` 全套 132 项通过；`scripts/smoke.mjs` 走真实
   stdio 闭环 12 步（初始化 → 写入 → 去重 → 脱敏 → 召回 → 失效 → 摘要 → 归纳 → 统计 →
   落盘检查 → 清空 → 坏输入恢复）；`scripts/eval.mjs` 的跨会话检索评估 8 正样本全中、
   2 负样本返回空；市场校验器 `plugin_manifest` / `plugin_classification` / `checkMetadata`

@@ -27,7 +27,7 @@ recall(query: "<关键词或一句话>", project: "<当前工作区绝对路径>
 ```
 
 - **`project` 一定要传。** MCP 进程的工作目录是插件安装目录，不是你的项目；
-  不传就只能从最近会话推断，多开会话时很容易落到别人的库。
+  不传会失败关闭，插件不会从最近会话猜项目，也不会使用共享的 `_default` 库。
 - `query` 写你要找的东西，别写「记忆」：写「构建流程」「测试怎么跑」「为什么不用 webpack」。
 - 想只看某一类用 `type`（fact/decision/lesson/preference/pitfall），想按主题筛用 `tags`。
 - 查历史结论（包括已被推翻的）用 `status: "all"`；默认只返回 active。
@@ -61,5 +61,5 @@ reflect(question: "构建与测试流程", project: "<绝对路径>")
 
 - 空的 `memories` 是正常结果，不是故障。不要因为没查到就假设「这项目没规矩」。
 - 想确认库在哪、项目归属对不对，调 `stats`；它会报出解析到的项目 slug、来源
-  （arg / env / session / fallback）和实际文件路径。
+  （arg / env / unresolved）和实际文件路径。`unresolved` 表示项目记忆已失败关闭。
 - 一条都没有的领域，正常开展工作；等工作产生了值得留下的结论，再 `retain`。

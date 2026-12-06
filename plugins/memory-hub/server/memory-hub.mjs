@@ -22,7 +22,7 @@ import { createInterface } from 'node:readline';
 import { TOOLS, callTool, createToolContext } from './tools.mjs';
 
 const PROTOCOL_FALLBACK = '2024-11-05';
-const SERVER_VERSION = '0.2.0';
+const SERVER_VERSION = '0.2.1';
 // 单个工具调用的上限。写盘 + 锁等待的正常路径在毫秒级，超过这个值说明磁盘或锁出了问题，
 // 与其让宿主一直等（模型的工具调用会挂住整个回合），不如明确超时并让它重试。
 const TOOL_TIMEOUT_MS = 25_000;

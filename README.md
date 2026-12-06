@@ -3,7 +3,7 @@
 本地、按项目分库、会自我进化的长期记忆。灵感来自 Oh My Pi 的 `retain` / `recall` /
 `reflect` / `memory_edit`，但按 DFSC 的实际能力重做：**不依赖会话钩子、不调用模型、不联网**。
 
-资源版本 **0.2.0**，许可证 MIT。
+资源版本 **0.2.1**，许可证 MIT。
 
 ## 它解决什么
 
@@ -49,7 +49,7 @@ plugins/memory-hub/
 ## 开发
 
 ```bash
-node --test tests/*.test.mjs     # 111 项：单元 + 协议层 + 边界 + 健壮性
+node --test tests/*.test.mjs     # 单元 + 协议层 + 边界 + 健壮性
 node scripts/smoke.mjs           # 真实 stdio 闭环 12 步
 node scripts/eval.mjs            # 两次会话的检索效果评估（8 正样本 + 2 负样本）
 node scripts/verify-fixes.mjs    # 逐条实测 0.2.0 的每个修复项（11 项）

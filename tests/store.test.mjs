@@ -17,6 +17,36 @@ async function withBank(fn, options = {}) {
 
 const PROJECT = 'D:\\AgentPrograms\\demo';
 
+test('project memory fails closed without a trusted project identity', async () => {
+  await withBank(async (bank, home) => {
+    await assert.rejects(bank.retain({ text: '构建用 pnpm' }), /project/i);
+    await assert.rejects(bank.recall({ query: '构建' }), /project/i);
+    const entries = await readdir(home).catch(() => []);
+    assert.ok(!entries.includes('_default'), 'must not create or read a shared fallback bank');
+  });
+});
+
+test('global memory remains available without a project identity', async () => {
+  await withBank(async (bank) => {
+    const saved = await bank.retain({ text: '回答用中文', scope: 'global' });
+    assert.equal(saved.bank, 'global');
+    const found = await bank.recall({ query: '中文', scope: 'global' });
+    assert.equal(found.memories.length, 1);
+    assert.equal(found.project.source, 'unresolved');
+  });
+});
+
+test('stats reports an unresolved project without reading a fallback bank', async () => {
+  await withBank(async (bank) => {
+    const stats = await bank.stats();
+    assert.equal(stats.project.root, null);
+    assert.equal(stats.project.slug, null);
+    assert.equal(stats.project.source, 'unresolved');
+    assert.equal(stats.storage.project, null);
+    assert.equal(stats.banks.project.total, 0);
+  });
+});
+
 test('retain adds a memory and reports the bank', async () => {
   await withBank(async (bank) => {
     const result = await bank.retain({ text: '构建用 pnpm', project: PROJECT });

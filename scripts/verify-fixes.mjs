@@ -171,7 +171,7 @@ try {
   await new Promise((r) => setTimeout(r, 400));
   const info = JSON.parse(raw.trim().split('\n')[0]).result.serverInfo;
   versionProbe.kill();
-  check('服务版本为 0.2.0', info.version === '0.2.0', `${info.name} v${info.version}`);
+  check('服务版本为 0.2.1', info.version === '0.2.1', `${info.name} v${info.version}`);
   s4.close();
 } finally {
   await rm(home, { recursive: true, force: true });

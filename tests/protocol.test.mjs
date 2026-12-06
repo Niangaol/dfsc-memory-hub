@@ -85,9 +85,8 @@ test('the server speaks JSON-RPC over stdio and exposes the memory tools', async
   }
 });
 
-test('an unknown project argument falls back instead of writing outside the home', async () => {
+test('an unknown project argument stays unresolved instead of guessing or writing outside the home', async () => {
   const home = await mkdtemp(join(tmpdir(), 'memory-hub-protocol-'));
-  // 隔离会话根：否则服务会从本机真实会话探测出项目，fallback 分支根本不会走到。
   const sessions = await mkdtemp(join(tmpdir(), 'memory-hub-sessions-'));
   const child = spawn(process.execPath, [entry], {
     env: { ...process.env, MEMORY_HUB_HOME: home, MEMORY_HUB_SESSIONS: sessions },
@@ -108,9 +107,9 @@ test('an unknown project argument falls back instead of writing outside the home
     send({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'stats', arguments: { project: '../escape' } } });
     await settle();
     const stats = JSON.parse(reply(1).result.content[0].text);
-    assert.equal(stats.project.slug, '_default');
-    assert.equal(stats.project.source, 'fallback');
-    assert.equal(stats.storage.project.startsWith(home), true, 'storage stays inside MEMORY_HUB_HOME');
+    assert.equal(stats.project.slug, null);
+    assert.equal(stats.project.source, 'unresolved');
+    assert.equal(stats.storage.project, null, 'no fallback bank path is exposed');
   } finally {
     child.kill();
     await rm(home, { recursive: true, force: true });
