@@ -13,7 +13,7 @@
   - `reflect` —— 按类型组装证据包，并列出被推翻的旧结论
   - `memory_edit` —— 改 / 失效 / 恢复 / 归档 / 删除
   - `stats` —— 库概况、容量、热门标签、项目归属来源
-  - `history_digest` —— 有界读取会话摘录，作为巩固素材（默认只取当前对话）
+  - `history_digest` —— 有界读取会话摘录，作为巩固素材（日常收尾应显式传当前会话 `session`）
   - `memory_maintain` —— 手动跑一次衰减与淘汰
   - `memory_purge` —— 移到回收站（不是直接删除）
 - **两个技能**：`memory-recall`（何时取回、怎么用结果）、`memory-curate`（怎么收敛地整理）
