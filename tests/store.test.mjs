@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MemoryBank } from '../plugins/memory-hub/server/store.mjs';
+import { projectSlug } from '../plugins/memory-hub/server/project.mjs';
 
 async function withBank(fn, options = {}) {
   const home = await mkdtemp(join(tmpdir(), 'memory-hub-bank-'));
@@ -15,7 +16,7 @@ async function withBank(fn, options = {}) {
   }
 }
 
-const PROJECT = 'D:\\AgentPrograms\\demo';
+const PROJECT = join(tmpdir(), 'memory-hub-demo');
 
 test('project memory fails closed without a trusted project identity', async () => {
   await withBank(async (bank, home) => {
@@ -122,8 +123,8 @@ test('retain redacts credentials before writing them to disk', async () => {
   await withBank(async (bank, home) => {
     const result = await bank.retain({ text: 'token sk-live-abcdef123456789 for the API', project: PROJECT });
     assert.ok(result.redacted >= 1);
-    const files = await readdir(join(home, '--D--AgentPrograms-demo--'));
-    const raw = await readFile(join(home, '--D--AgentPrograms-demo--', files[0]), 'utf8');
+    const files = await readdir(join(home, projectSlug(PROJECT)));
+    const raw = await readFile(join(home, projectSlug(PROJECT), files[0]), 'utf8');
     assert.ok(!raw.includes('sk-live-abcdef123456789'), 'the raw secret never reaches the file');
   });
 });
@@ -292,7 +293,7 @@ test('recall only counts hits for the memories it returns', async () => {
 test('a read-only style query does not write the bank when nothing matches', async () => {
   await withBank(async (bank, home) => {
     await bank.retain({ text: '构建用 pnpm', project: PROJECT });
-    const file = join(home, '--D--AgentPrograms-demo--', 'memory.json');
+    const file = join(home, projectSlug(PROJECT), 'memory.json');
     const before = await readFile(file, 'utf8');
     const { memories } = await bank.recall({ query: '完全无关的部署话题', project: PROJECT });
     assert.deepEqual(memories, []);
@@ -344,7 +345,7 @@ test('merging keeps the cleaner text when whitespace was the only difference', a
 
 test('purge keeps a corrupt store contents intact in the trash file', async () => {
   await withBank(async (bank, home) => {
-    const dir = join(home, '--D--AgentPrograms-demo--');
+    const dir = join(home, projectSlug(PROJECT));
     await mkdir(dir, { recursive: true });
     await writeFile(join(dir, 'memory.json'), 'broken on purpose');
     const result = await bank.purge({ scope: 'project', confirm: 'DELETE', project: PROJECT });
@@ -399,7 +400,7 @@ test('stats reports counts, caps, storage path and project source', async () => 
     assert.equal(stats.ok, true);
     assert.equal(stats.banks.project.active, 1);
     assert.equal(stats.caps.project, 600);
-    assert.equal(stats.project.slug, '--D--AgentPrograms-demo--');
+    assert.equal(stats.project.slug, projectSlug(PROJECT));
     assert.equal(stats.project.source, 'arg');
     assert.ok(stats.storage.project.endsWith('memory.json'));
     assert.deepEqual(stats.topTags.map((t) => t.tag), ['构建']);
@@ -412,7 +413,7 @@ test('purge moves the bank to a trash file instead of deleting it', async () => 
     const result = await bank.purge({ scope: 'project', confirm: 'DELETE', project: PROJECT });
     assert.equal(result.ok, true);
     assert.match(result.movedTo, /\.trash-/);
-    const dir = join(home, '--D--AgentPrograms-demo--');
+    const dir = join(home, projectSlug(PROJECT));
     const names = await readdir(dir);
     assert.ok(!names.includes('memory.json'), 'the live file is gone');
     const stats = await bank.stats({ project: PROJECT });
@@ -435,7 +436,7 @@ test('purge on a bank that was never written is a clean no-op', async () => {
 
 test('a corrupt bank file is reported, not silently emptied', async () => {
   await withBank(async (bank, home) => {
-    const dir = join(home, '--D--AgentPrograms-demo--');
+    const dir = join(home, projectSlug(PROJECT));
     await bank.retain({ text: '构建用 pnpm', project: PROJECT });
     await writeFile(join(dir, 'memory.json'), 'garbage');
     const stats = await bank.stats({ project: PROJECT });

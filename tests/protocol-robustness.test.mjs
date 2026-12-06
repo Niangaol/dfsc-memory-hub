@@ -9,13 +9,14 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const entry = resolve(here, '../plugins/memory-hub/server/memory-hub.mjs');
+const PROJECT = join(tmpdir(), 'memory-hub-proto-fixture');
 
 /** 起一个真实子进程，返回 send / reply / close 三个口子。 */
 async function server() {
   const home = await mkdtemp(join(tmpdir(), 'memory-hub-proto-'));
   const sessions = await mkdtemp(join(tmpdir(), 'memory-hub-proto-sessions-'));
   const child = spawn(process.execPath, [entry], {
-    env: { ...process.env, MEMORY_HUB_HOME: home, MEMORY_HUB_SESSIONS: sessions, MEMORY_HUB_PROJECT: 'D:\\AgentPrograms\\proto-fixture' },
+    env: { ...process.env, MEMORY_HUB_HOME: home, MEMORY_HUB_SESSIONS: sessions, MEMORY_HUB_PROJECT: PROJECT },
     stdio: ['pipe', 'pipe', 'pipe'],
   });
   const lines = [];

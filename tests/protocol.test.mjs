@@ -6,14 +6,16 @@ import { createInterface } from 'node:readline';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { projectSlug } from '../plugins/memory-hub/server/project.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const entry = resolve(here, '../plugins/memory-hub/server/memory-hub.mjs');
+const PROJECT = join(tmpdir(), 'memory-hub-protocol-fixture');
 
 test('the server speaks JSON-RPC over stdio and exposes the memory tools', async () => {
   const home = await mkdtemp(join(tmpdir(), 'memory-hub-protocol-'));
   const child = spawn(process.execPath, [entry], {
-    env: { ...process.env, MEMORY_HUB_HOME: home, MEMORY_HUB_PROJECT: 'D:\\AgentPrograms\\protocol-fixture' },
+    env: { ...process.env, MEMORY_HUB_HOME: home, MEMORY_HUB_PROJECT: PROJECT },
     stdio: ['pipe', 'pipe', 'pipe'],
   });
   const lines = [];
@@ -56,7 +58,7 @@ test('the server speaks JSON-RPC over stdio and exposes the memory tools', async
     await settle();
     const recalled = JSON.parse(reply(4).result.content[0].text);
     assert.equal(recalled.memories.length, 1);
-    assert.equal(recalled.project.slug, '--D--AgentPrograms-protocol-fixture--');
+    assert.equal(recalled.project.slug, projectSlug(PROJECT));
 
     send({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'nope', arguments: {} } });
     await settle();

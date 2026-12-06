@@ -4,8 +4,10 @@ import { mkdtemp, mkdir, writeFile, utimes, appendFile, rm, truncate } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { digestSessions } from '../plugins/memory-hub/server/digest.mjs';
+import { projectSlug } from '../plugins/memory-hub/server/project.mjs';
 
-const SLUG = '--D--AgentPrograms-demo--';
+const PROJECT = join(tmpdir(), 'memory-hub-digest-demo');
+const SLUG = projectSlug(PROJECT);
 
 async function fixture() {
   const root = await mkdtemp(join(tmpdir(), 'memory-hub-digest-'));
@@ -28,7 +30,7 @@ test('digest skips subagent sessions and keeps real ones', async () => {
   const { root, dir } = await fixture();
   try {
     await writeFile(join(dir, '2026-11-23T00-00-00-000Z_main.jsonl'), [
-      JSON.stringify({ type: 'session', cwd: 'D:\\AgentPrograms\\demo' }),
+      JSON.stringify({ type: 'session', cwd: PROJECT }),
       line('user', '构建用 pnpm'),
       line('assistant', '好的，记录一下。'),
     ].join('\n') + '\n');

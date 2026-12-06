@@ -32,24 +32,28 @@ test('projectSlug keeps non-ASCII segments and folds separators to single dashes
 });
 
 test('resolveProject prefers the explicit argument', () => {
-  const resolved = resolveProject({ project: 'D:\\AgentPrograms\\x', env: { MEMORY_HUB_PROJECT: 'D:\\other' } });
-  assert.equal(resolved.slug, '--D--AgentPrograms-x--');
+  const project = isWindows ? 'D:\\AgentPrograms\\x' : '/home/u/proj';
+  const other = isWindows ? 'D:\\other' : '/home/u/other';
+  const resolved = resolveProject({ project, env: { MEMORY_HUB_PROJECT: other } });
+  assert.equal(resolved.slug, projectSlug(project));
   assert.equal(resolved.source, 'arg');
 });
 
 test('resolveProject falls back to the environment variable', () => {
-  const resolved = resolveProject({ env: { MEMORY_HUB_PROJECT: 'D:\\AgentPrograms\\env-proj' } });
-  assert.equal(resolved.slug, '--D--AgentPrograms-env-proj--');
+  const project = isWindows ? 'D:\\AgentPrograms\\env-proj' : '/home/u/env-proj';
+  const resolved = resolveProject({ env: { MEMORY_HUB_PROJECT: project } });
+  assert.equal(resolved.slug, projectSlug(project));
   assert.equal(resolved.source, 'env');
 });
 
 test('resolveProject never guesses the project from session files', async () => {
   const root = await mkdtemp(join(tmpdir(), 'memory-hub-project-'));
   try {
-    const dir = join(root, '--D--AgentPrograms-demo--');
+    const project = isWindows ? 'D:\\AgentPrograms\\demo' : '/home/u/demo';
+    const dir = join(root, projectSlug(project));
     await mkdir(dir, { recursive: true });
     await writeFile(join(dir, '2026-11-02T00-00-00-000Z_b.jsonl'),
-      JSON.stringify({ type: 'session', cwd: 'D:\\AgentPrograms\\demo' }) + '\n');
+      JSON.stringify({ type: 'session', cwd: project }) + '\n');
     const resolved = resolveProject({ env: {}, sessionsRoot: root });
     assert.equal(resolved.root, null);
     assert.equal(resolved.slug, null);

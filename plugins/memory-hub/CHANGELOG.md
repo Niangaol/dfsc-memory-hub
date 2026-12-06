@@ -5,7 +5,7 @@
 - 新增 Windows / Ubuntu、Node.js 18 / 22 CI，覆盖单测、smoke、跨会话 eval 和累计修复实测。
 - 补齐 `npm run check`、`verify:native`、`test:watch` 等开发脚本。
 - 修正原生验收脚手架：构造临时本地市场或接受 `--market-root`，并隔离平台用户数据目录验证默认落点。
-- `eval` 与 `verify-fixes` 改为跨平台路径，版本号从 manifest 动态读取。
+- `eval`、`verify-fixes` 与测试夹具改为跨平台路径，版本号从 manifest 动态读取；`npm test` 不再依赖 shell 通配符展开。
 - 新增架构、验证、路线、贡献和安全文档；修正插件清单为八个工具。
 - 增加版本一致性、全局库无项目操作、会话摘录失败关闭等边界测试。
 
