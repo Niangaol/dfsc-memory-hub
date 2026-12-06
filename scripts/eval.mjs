@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const entry = resolve(here, '../plugins/memory-hub/server/memory-hub.mjs');
-const project = argValue('--project') ?? 'D:\\AgentPrograms\\dfsc-memory-hub';
+const project = resolve(argValue('--project') ?? process.cwd());
 const keepHome = argValue('--home');
 
 function argValue(flag) {

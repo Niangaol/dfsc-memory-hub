@@ -2,6 +2,12 @@ __pycache__/
 *.py[cod]
 node_modules/
 test-results/
+coverage/
+tmp/
+.stepcode/
+.idea/
+.vscode/
+*.tsbuildinfo
 .DS_Store
 .env
 .env.*

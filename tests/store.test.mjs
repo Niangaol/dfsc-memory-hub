@@ -47,6 +47,20 @@ test('stats reports an unresolved project without reading a fallback bank', asyn
   });
 });
 
+test('global edit and purge work without a project identity', async () => {
+  await withBank(async (bank) => {
+    const saved = await bank.retain({ text: '回答用中文', scope: 'global' });
+    const edited = await bank.edit({ op: 'update', id: saved.id, text: '回答一律用中文', scope: 'global' });
+    assert.equal(edited.ok, true);
+    assert.equal(edited.bank, 'global');
+    const purged = await bank.purge({ scope: 'global', confirm: 'DELETE' });
+    assert.equal(purged.ok, true);
+    assert.equal(purged.removed, 1);
+    const found = await bank.recall({ query: '中文', scope: 'global' });
+    assert.equal(found.memories.length, 0);
+  });
+});
+
 test('retain adds a memory and reports the bank', async () => {
   await withBank(async (bank) => {
     const result = await bank.retain({ text: '构建用 pnpm', project: PROJECT });

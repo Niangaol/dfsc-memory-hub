@@ -1,5 +1,14 @@
 # 变更记录
 
+## Unreleased — 工程与文档完备化
+
+- 新增 Windows / Ubuntu、Node.js 18 / 22 CI，覆盖单测、smoke、跨会话 eval 和累计修复实测。
+- 补齐 `npm run check`、`verify:native`、`test:watch` 等开发脚本。
+- 修正原生验收脚手架：构造临时本地市场或接受 `--market-root`，并隔离平台用户数据目录验证默认落点。
+- `eval` 与 `verify-fixes` 改为跨平台路径，版本号从 manifest 动态读取。
+- 新增架构、验证、路线、贡献和安全文档；修正插件清单为八个工具。
+- 增加版本一致性、全局库无项目操作、会话摘录失败关闭等边界测试。
+
 ## 0.2.1 — 共建首轮：身份与数据边界
 
 - 项目归属改为失败关闭：只接受显式 `project` 或 `MEMORY_HUB_PROJECT`，不再从最近修改的会话猜项目，也不再使用共享的 `_default` 库。

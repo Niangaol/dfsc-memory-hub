@@ -5,12 +5,13 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { projectSlug } from '../plugins/memory-hub/server/project.mjs';
 import { fileURLToPath } from 'node:url';
 import { TOOLS } from '../plugins/memory-hub/server/tools.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const entry = resolve(here, '../plugins/memory-hub/server/memory-hub.mjs');
-const PROJECT = 'D:\\AgentPrograms\\maintenance-fixture';
+const PROJECT = join(tmpdir(), 'memory-hub-maintenance-fixture');
 
 async function session(fn) {
   const home = await mkdtemp(join(tmpdir(), 'memory-hub-maint-'));
@@ -74,7 +75,7 @@ test('memory_purge moves the file to a trash name the user can find', async () =
     const purged = await call('memory_purge', { scope: 'project', confirm: 'DELETE', project: PROJECT });
     assert.equal(purged.ok, true);
     assert.match(purged.movedTo, /memory\.json\.trash-/);
-    const dir = join(home, '--D--AgentPrograms-maintenance-fixture--');
+    const dir = join(home, projectSlug(PROJECT));
     const names = await readdir(dir);
     assert.ok(names.some((name) => name.startsWith('memory.json.trash-')), `trash file missing: ${names}`);
     assert.ok(!names.includes('memory.json'));
@@ -91,6 +92,36 @@ test('relatively unsafe ids and ops are rejected without corrupting the bank', a
     const stats = await call('stats', { project: PROJECT });
     assert.equal(stats.banks.project.active, 1, 'failed edits must not change the bank');
   });
+});
+
+test('history_digest fails closed without a project identity', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'memory-hub-digest-'));
+  const sessions = await mkdtemp(join(tmpdir(), 'memory-hub-digest-sessions-'));
+  const child = spawn(process.execPath, [entry], {
+    env: { ...process.env, MEMORY_HUB_HOME: home, MEMORY_HUB_SESSIONS: sessions, MEMORY_HUB_PROJECT: '' },
+    stdio: ['pipe', 'pipe', 'pipe'],
+  });
+  const lines = [];
+  createInterface({ input: child.stdout, terminal: false }).on('line', (line) => lines.push(line));
+  try {
+    child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'history_digest', arguments: { session: 'abc' } } })}\n`);
+    const deadline = Date.now() + 5000;
+    let line;
+    while (Date.now() < deadline && !line) {
+      line = lines.find((value) => {
+        try { return JSON.parse(value).id === 1; } catch { return false; }
+      });
+      if (!line) await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    assert.ok(line, 'history_digest must return a structured error');
+    const reply = JSON.parse(line);
+    assert.ok(reply.result.isError, 'missing project must be an MCP tool error');
+    assert.match(reply.result.content[0].text, /project/i);
+  } finally {
+    child.kill();
+    await rm(home, { recursive: true, force: true });
+    await rm(sessions, { recursive: true, force: true });
+  }
 });
 
 test('every tool referenced by the shipped commands and skills exists', async () => {

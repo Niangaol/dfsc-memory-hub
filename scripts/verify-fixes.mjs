@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 0.2.0 修复项逐条实测：每条断言对应 CHANGELOG 里的一个修复，
+ * 0.2.0 起的累计修复项逐条实测：每条断言对应 CHANGELOG 里的一个修复，
  * 用真实子进程 + 临时目录跑，不碰用户的真实记忆库。
  *
  * 运行：node scripts/verify-fixes.mjs
@@ -12,13 +12,15 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline';
+import { projectSlug } from '../plugins/memory-hub/server/project.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const entry = resolve(here, '../plugins/memory-hub/server/memory-hub.mjs');
-const project = 'D:\\AgentPrograms\\verify-fixture';
 
 const home = await mkdtemp(join(tmpdir(), 'mh-verify-'));
 const sessions = await mkdtemp(join(tmpdir(), 'mh-verify-sessions-'));
+const project = join(home, 'verify-fixture');
+const manifest = JSON.parse(await readFile(join(here, '../plugins/memory-hub/step.plugin.json'), 'utf8'));
 
 function open(env = {}) {
   const child = spawn(process.execPath, [entry], {
@@ -55,7 +57,7 @@ function check(label, ok, detail) {
   console.log(`${ok ? '✔' : '✖'} ${label}${detail ? ` — ${detail}` : ''}`);
 }
 
-const bankFile = (slug = '--D--AgentPrograms-verify-fixture--') => join(home, slug, 'memory.json');
+const bankFile = () => join(home, projectSlug(project), 'memory.json');
 
 try {
   const s = open();
@@ -142,7 +144,7 @@ try {
   // ---- 8. 损坏库：读取报 corrupt，清空仍保留原内容
   // 用确定存在的绝对路径，避免手写转义后 project 被 resolve 成别的目录。
   const corruptProject = join(home, 'corrupt-project');
-  const brokenDir = join(home, '--' + corruptProject.replace(/[\\/:]/gu, '-') + '--');
+  const brokenDir = join(home, projectSlug(corruptProject));
   await mkdir(brokenDir, { recursive: true });
   await writeFile(join(brokenDir, 'memory.json'), 'this is not json');
   const s3 = open();
@@ -171,7 +173,7 @@ try {
   await new Promise((r) => setTimeout(r, 400));
   const info = JSON.parse(raw.trim().split('\n')[0]).result.serverInfo;
   versionProbe.kill();
-  check('服务版本为 0.2.1', info.version === '0.2.1', `${info.name} v${info.version}`);
+  check(`服务版本为 ${manifest.version}`, info.version === manifest.version, `${info.name} v${info.version}`);
   s4.close();
 } finally {
   await rm(home, { recursive: true, force: true });

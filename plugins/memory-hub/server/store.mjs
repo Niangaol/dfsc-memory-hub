@@ -32,14 +32,15 @@ const RELEVANCE_FLOOR = 0.12;
 export function defaultHome(env = process.env) {
   const override = String(env?.MEMORY_HUB_HOME ?? '').trim();
   if (override) return path.resolve(override);
+  const home = String(env?.HOME ?? '').trim() || os.homedir();
   if (process.platform === 'win32') {
-    const base = String(env?.APPDATA ?? '').trim() || path.join(os.homedir(), 'AppData', 'Roaming');
+    const base = String(env?.APPDATA ?? '').trim() || path.join(home, 'AppData', 'Roaming');
     return path.join(base, 'dfsc-memory-hub');
   }
   if (process.platform === 'darwin') {
-    return path.join(os.homedir(), 'Library', 'Application Support', 'dfsc-memory-hub');
+    return path.join(home, 'Library', 'Application Support', 'dfsc-memory-hub');
   }
-  const base = String(env?.XDG_DATA_HOME ?? '').trim() || path.join(os.homedir(), '.local', 'share');
+  const base = String(env?.XDG_DATA_HOME ?? '').trim() || path.join(home, '.local', 'share');
   return path.join(base, 'dfsc-memory-hub');
 }
 

@@ -1,6 +1,6 @@
 # DFSC 记忆中枢（memory-hub）设计
 
-2026-11-23 · 状态：待批准
+2026-11-23 · 状态：已实现（0.2.1）；后续修订以 README、ARCHITECTURE 和 ROADMAP 为准
 
 ## 意图与为什么
 

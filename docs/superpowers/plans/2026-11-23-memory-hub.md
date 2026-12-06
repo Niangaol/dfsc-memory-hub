@@ -2,7 +2,7 @@
 
 > **2026-12-06 更新：** 0.2.1 已把项目归属改为显式身份失败关闭，并将默认数据目录迁到平台用户数据目录。下文关于“最近会话探测”和 `~/.stepcode/agent/memories` 的初始方案已被 README 与 CHANGELOG 取代。
 
-> **For agentic workers:** 按任务顺序执行，每个任务先写失败测试再实现。步骤用 `- [ ]` 跟踪。
+> **For agentic workers:** 按任务顺序执行，每个任务先写失败测试再实现。步骤用 `- [x]` 跟踪。
 
 **Goal:** 交付 DFSC 社区市场可收录的本地记忆插件 `memory-hub`：`retain` / `recall` / `reflect` / `memory_edit` 四工具 + 确定性进化（合并、强化、衰减、失效）。
 
@@ -114,7 +114,7 @@ export function createToolContext({ log, env })
 
 **Files:** Create `plugins/memory-hub/server/text.mjs`, `tests/text.test.mjs`
 
-- [ ] **Step 1: 写失败测试** `tests/text.test.mjs`
+- [x] **Step 1: 写失败测试** `tests/text.test.mjs`
 
 ```js
 import test from 'node:test';
@@ -145,87 +145,87 @@ test('clip keeps short text and marks long text', () => {
 });
 ```
 
-- [ ] **Step 2: 跑测确认红** `node --test tests/text.test.mjs` → 模块不存在
-- [ ] **Step 3: 实现** `text.mjs`：`normalize` 折叠空白、`tokens` 用 `/[\p{Script=Han}]/u` 切中文二元组 + `/[\p{L}\p{N}_-]+/u` 切拉丁词，`cosine` 用多重集合向量，`redact` 覆盖 `sk-`、`ghp_`、`github_pat_`、`Bearer`、`*_API_KEY=`、长 hex/base64、PEM，`clip` 超出加 `…`
-- [ ] **Step 4: 跑测转绿**
-- [ ] **Step 5: 提交**
+- [x] **Step 2: 跑测确认红** `node --test tests/text.test.mjs` → 模块不存在
+- [x] **Step 3: 实现** `text.mjs`：`normalize` 折叠空白、`tokens` 用 `/[\p{Script=Han}]/u` 切中文二元组 + `/[\p{L}\p{N}_-]+/u` 切拉丁词，`cosine` 用多重集合向量，`redact` 覆盖 `sk-`、`ghp_`、`github_pat_`、`Bearer`、`*_API_KEY=`、长 hex/base64、PEM，`clip` 超出加 `…`
+- [x] **Step 4: 跑测转绿**
+- [x] **Step 5: 提交**
 
 ### Task 2: project.mjs
 
 **Files:** Create `plugins/memory-hub/server/project.mjs`, `tests/project.test.mjs`
 
-- [ ] **Step 1: 写失败测试**：含 4 例——`projectSlug('D:\\AgentPrograms\\x')` 得 `--D--AgentPrograms-x--`；参数优先；env 次之；会话探测取**最新 mtime** 的 `.jsonl` 首行 `cwd`；全缺回退 `_default` 且 `source: 'fallback'`。会话探测用临时目录造两个文件，把较新的 mtime 设到目标上。
-- [ ] **Step 2: 跑测确认红**
-- [ ] **Step 3: 实现**：`projectSlug` 把 `[^A-Za-z0-9]+` 折成 `-` 并首尾包 `--`；`resolveProject` 依赖注入 `sessionsRoot`，探测只读每个候选文件首行且限制 200 字节，找不到 `cwd` 跳过。
-- [ ] **Step 4: 跑测转绿**
-- [ ] **Step 5: 提交**
+- [x] **Step 1: 写失败测试**：含 4 例——`projectSlug('D:\\AgentPrograms\\x')` 得 `--D--AgentPrograms-x--`；参数优先；env 次之；会话探测取**最新 mtime** 的 `.jsonl` 首行 `cwd`；全缺回退 `_default` 且 `source: 'fallback'`。会话探测用临时目录造两个文件，把较新的 mtime 设到目标上。
+- [x] **Step 2: 跑测确认红**
+- [x] **Step 3: 实现**：`projectSlug` 把 `[^A-Za-z0-9]+` 折成 `-` 并首尾包 `--`；`resolveProject` 依赖注入 `sessionsRoot`，探测只读每个候选文件首行且限制 200 字节，找不到 `cwd` 跳过。
+- [x] **Step 4: 跑测转绿**
+- [x] **Step 5: 提交**
 
 ### Task 3: evolve.mjs
 
 **Files:** Create `plugins/memory-hub/server/evolve.mjs`, `tests/evolve.test.mjs`
 
-- [ ] **Step 1: 写失败测试**：`effectiveWeight` 随 hits 增长但有上限；`findMergeCandidate` 归一化相同必合并、相似度低于阈值不合并；`applyDecay` 只归档 60 天无命中的 active 条目；`evictOverflow` 超限按有效权重淘汰最弱的并返回 id；`score` 对完全匹配查询高于无关查询。
-- [ ] **Step 2: 跑测确认红**
-- [ ] **Step 3: 实现**：常数 `MERGE_THRESHOLD = 0.82`、`DECAY_DAYS = 60`、`HIT_BOOST = 0.05`、`PROJECT_CAP = 600`、`GLOBAL_CAP = 300`；`score` 权重 0.45/0.25/0.20/0.10，时间新近用 `1 / (1 + days/30)`。
-- [ ] **Step 4: 跑测转绿**
-- [ ] **Step 5: 提交**
+- [x] **Step 1: 写失败测试**：`effectiveWeight` 随 hits 增长但有上限；`findMergeCandidate` 归一化相同必合并、相似度低于阈值不合并；`applyDecay` 只归档 60 天无命中的 active 条目；`evictOverflow` 超限按有效权重淘汰最弱的并返回 id；`score` 对完全匹配查询高于无关查询。
+- [x] **Step 2: 跑测确认红**
+- [x] **Step 3: 实现**：常数 `MERGE_THRESHOLD = 0.82`、`DECAY_DAYS = 60`、`HIT_BOOST = 0.05`、`PROJECT_CAP = 600`、`GLOBAL_CAP = 300`；`score` 权重 0.45/0.25/0.20/0.10，时间新近用 `1 / (1 + days/30)`。
+- [x] **Step 4: 跑测转绿**
+- [x] **Step 5: 提交**
 
 ### Task 4: json-store.mjs
 
 **Files:** Create `plugins/memory-hub/server/json-store.mjs`, `tests/json-store.test.mjs`
 
-- [ ] **Step 1: 写失败测试**：写入后能读回；`read()` 对损坏文件返回 `corrupt: true` 且**不改文件**；`mutate` 在损坏时把原文件改名备份再重建；两个并发 `mutate` 都成功且最终包含两次改动；锁超时抛错。
-- [ ] **Step 2: 跑测确认红**
-- [ ] **Step 3: 实现**：`wx` 建锁、15 秒陈旧锁接管、5 秒超时；`read` 用内容缓存比对；`mutate` 持锁读、`fn` 返回 `{ result, next }`，写 `.tmp` 后 `rename`。
-- [ ] **Step 4: 跑测转绿**
-- [ ] **Step 5: 提交**
+- [x] **Step 1: 写失败测试**：写入后能读回；`read()` 对损坏文件返回 `corrupt: true` 且**不改文件**；`mutate` 在损坏时把原文件改名备份再重建；两个并发 `mutate` 都成功且最终包含两次改动；锁超时抛错。
+- [x] **Step 2: 跑测确认红**
+- [x] **Step 3: 实现**：`wx` 建锁、15 秒陈旧锁接管、5 秒超时；`read` 用内容缓存比对；`mutate` 持锁读、`fn` 返回 `{ result, next }`，写 `.tmp` 后 `rename`。
+- [x] **Step 4: 跑测转绿**
+- [x] **Step 5: 提交**
 
 ### Task 5: store.mjs
 
 **Files:** Create `plugins/memory-hub/server/store.mjs`, `tests/store.test.mjs`
 
-- [ ] **Step 1: 写失败测试**：retain 新增返回 `action: 'added'`；重复文本返回 `merged` 且条目数不变；recall 命中后 `hits` 增加；invalidate 后默认 recall 不返回、`scope: 'all', status: 'invalidated'` 能查到；restore 恢复；forget 需要 `confirm`；purge 把文件移到 `.trash-*`；密钥写入被脱敏且 `redacted > 0`；超过上限时 `evicted > 0` 且 active 数 ≤ 上限；`stats` 报出解析来源与路径。
-- [ ] **Step 2: 跑测确认红**
-- [ ] **Step 3: 实现**：`MemoryBank` 负责选择库文件、加元数据、调 `evolve`；`retain` 同时尝试衰减与淘汰；`recall` 先打分过滤再写命中（一次 `mutate`）；`reflect` 纯读、按类型分组并标出同标签冲突项。
-- [ ] **Step 4: 跑测转绿**
-- [ ] **Step 5: 提交**
+- [x] **Step 1: 写失败测试**：retain 新增返回 `action: 'added'`；重复文本返回 `merged` 且条目数不变；recall 命中后 `hits` 增加；invalidate 后默认 recall 不返回、`scope: 'all', status: 'invalidated'` 能查到；restore 恢复；forget 需要 `confirm`；purge 把文件移到 `.trash-*`；密钥写入被脱敏且 `redacted > 0`；超过上限时 `evicted > 0` 且 active 数 ≤ 上限；`stats` 报出解析来源与路径。
+- [x] **Step 2: 跑测确认红**
+- [x] **Step 3: 实现**：`MemoryBank` 负责选择库文件、加元数据、调 `evolve`；`retain` 同时尝试衰减与淘汰；`recall` 先打分过滤再写命中（一次 `mutate`）；`reflect` 纯读、按类型分组并标出同标签冲突项。
+- [x] **Step 4: 跑测转绿**
+- [x] **Step 5: 提交**
 
 ### Task 6: digest.mjs
 
 **Files:** Create `plugins/memory-hub/server/digest.mjs`, `tests/digest.test.mjs`
 
-- [ ] **Step 1: 写失败测试**：跳过 `*subagent*.jsonl`；按 mtime 倒序取前 N 个；输出含 user/assistant 文本且被 `redact`；总长不超 `maxChars`，超出标 `truncated: true`；空目录返回空数组。
-- [ ] **Step 2: 跑测确认红**
-- [ ] **Step 3: 实现**：流式按行读、单行 > 8 KB 跳过、累计超预算立即停。
-- [ ] **Step 4: 跑测转绿**
-- [ ] **Step 5: 提交**
+- [x] **Step 1: 写失败测试**：跳过 `*subagent*.jsonl`；按 mtime 倒序取前 N 个；输出含 user/assistant 文本且被 `redact`；总长不超 `maxChars`，超出标 `truncated: true`；空目录返回空数组。
+- [x] **Step 2: 跑测确认红**
+- [x] **Step 3: 实现**：流式按行读、单行 > 8 KB 跳过、累计超预算立即停。
+- [x] **Step 4: 跑测转绿**
+- [x] **Step 5: 提交**
 
 ### Task 7: tools.mjs + memory-hub.mjs
 
 **Files:** Create `plugins/memory-hub/server/tools.mjs`, `plugins/memory-hub/server/memory-hub.mjs`, `tests/protocol.test.mjs`
 
-- [ ] **Step 1: 写失败测试**：起真实子进程走 stdio——`initialize` 返回 `serverInfo.name === 'memory-hub'`；`tools/list` 含 7 个工具且每个有 `inputSchema`；`tools/call retain` 成功；未知工具返回错误；未知方法 `-32601`；畸形 JSON 不崩；stdout 每行都能 `JSON.parse`。
-- [ ] **Step 2: 跑测确认红**
-- [ ] **Step 3: 实现**：`TOOLS` 数组含 7 个定义；`createToolContext` 读 `MEMORY_HUB_HOME` / `MEMORY_HUB_PROJECT`；协议层照 `team-gate` 的形态（换行分隔 JSON-RPC 2.0、日志走 stderr、EPIPE 安静退出）。
-- [ ] **Step 4: 跑测转绿**
-- [ ] **Step 5: 提交**
+- [x] **Step 1: 写失败测试**：起真实子进程走 stdio——`initialize` 返回 `serverInfo.name === 'memory-hub'`；`tools/list` 含 7 个工具且每个有 `inputSchema`；`tools/call retain` 成功；未知工具返回错误；未知方法 `-32601`；畸形 JSON 不崩；stdout 每行都能 `JSON.parse`。
+- [x] **Step 2: 跑测确认红**
+- [x] **Step 3: 实现**：`TOOLS` 数组含 7 个定义；`createToolContext` 读 `MEMORY_HUB_HOME` / `MEMORY_HUB_PROJECT`；协议层照 `team-gate` 的形态（换行分隔 JSON-RPC 2.0、日志走 stderr、EPIPE 安静退出）。
+- [x] **Step 4: 跑测转绿**
+- [x] **Step 5: 提交**
 
 ### Task 8: 插件资源与图标
 
 **Files:** Create `step.plugin.json`、`dfsc.plugin.json`、`README.md`、`icon.png`、`skills/memory-recall/SKILL.md`、`skills/memory-curate/SKILL.md`、`commands/memory.md`、`commands/remember.md`，以及 `tests/plugin-files.test.mjs`
 
-- [ ] **Step 1: 写失败测试**：清单 `id === 'memory-hub'`、`version` 符合 semver、`mcpServers.memory.args` 指向真实存在的文件、`skills`/`commands` 声明的目录存在且每个技能有 `name`/`description` frontmatter；`dfsc.plugin.json` 的 `categories` 在八类词表内、`requirements.external` 是非空数组且 URL 为 HTTPS；`icon.png` 是 PNG 且宽高 ≤ 512、≤ 128 KiB。
-- [ ] **Step 2: 跑测确认红**
-- [ ] **Step 3: 生成图标**：用 Node 手写 PNG 编码（无依赖），画 128×128 深底 + 亮色记忆块；`skills`/`commands`/清单按接口写。
-- [ ] **Step 4: 跑测转绿**
-- [ ] **Step 5: 提交**
+- [x] **Step 1: 写失败测试**：清单 `id === 'memory-hub'`、`version` 符合 semver、`mcpServers.memory.args` 指向真实存在的文件、`skills`/`commands` 声明的目录存在且每个技能有 `name`/`description` frontmatter；`dfsc.plugin.json` 的 `categories` 在八类词表内、`requirements.external` 是非空数组且 URL 为 HTTPS；`icon.png` 是 PNG 且宽高 ≤ 512、≤ 128 KiB。
+- [x] **Step 2: 跑测确认红**
+- [x] **Step 3: 生成图标**：用 Node 手写 PNG 编码（无依赖），画 128×128 深底 + 亮色记忆块；`skills`/`commands`/清单按接口写。
+- [x] **Step 4: 跑测转绿**
+- [x] **Step 5: 提交**
 
 ### Task 9: 全套验证
 
-- [ ] `node --test tests/` 全绿
-- [ ] 手工冒烟：临时 `MEMORY_HUB_HOME` 下跑一次 `retain → recall → stats → purge`
-- [ ] 按 CONTRIBUTING 逐条核对 `dfsc.plugin.json` 字段（作者、`dfsc` 范围、外部依赖说明）
-- [ ] 记录未验证项：DFSC 实机安装、`/mcp` 挂载、市场同步
+- [x] `node --test tests/` 全绿
+- [x] 手工冒烟：临时 `MEMORY_HUB_HOME` 下跑一次 `retain → recall → stats → purge`
+- [x] 按 CONTRIBUTING 逐条核对 `dfsc.plugin.json` 字段（作者、`dfsc` 范围、外部依赖说明）
+- [x] 记录未验证项：DFSC 实机安装、`/mcp` 挂载、市场同步
 
 ## Review Focus
 

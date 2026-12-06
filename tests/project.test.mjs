@@ -65,3 +65,10 @@ test('resolveProject does not escape through a relative argument', () => {
   assert.equal(resolved.slug, null);
   assert.equal(resolved.source, 'unresolved');
 });
+
+test('resolveProject rejects a relative environment project', () => {
+  const resolved = resolveProject({ env: { MEMORY_HUB_PROJECT: 'relative/dir' } });
+  assert.equal(resolved.root, null);
+  assert.equal(resolved.slug, null);
+  assert.equal(resolved.source, 'unresolved');
+});
