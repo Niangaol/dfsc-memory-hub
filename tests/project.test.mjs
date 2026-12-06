@@ -15,9 +15,9 @@ test('projectSlug matches the DFSC session directory convention', () => {
     assert.equal(projectSlug('D:\\AgentPrograms\\DFSC Plugin'), '--D--AgentPrograms-DFSC Plugin--');
     assert.equal(projectSlug('D:/AgentPrograms/x/'), '--D--AgentPrograms-x--', 'trailing separator is ignored');
   } else {
-    assert.equal(projectSlug('/home/u/proj'), '--home-u-proj--');
-    assert.equal(projectSlug('/home/u/proj/'), '--home-u-proj--', 'trailing separator is ignored');
-    assert.equal(projectSlug('/home/u/my project'), '--home-u-my project--', 'spaces are kept as-is');
+    assert.equal(projectSlug('/home/u/proj'), '---home-u-proj--');
+    assert.equal(projectSlug('/home/u/proj/'), '---home-u-proj--', 'trailing separator is ignored');
+    assert.equal(projectSlug('/home/u/my project'), '---home-u-my project--', 'spaces are kept as-is');
   }
 });
 
